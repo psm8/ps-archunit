@@ -10,13 +10,15 @@ context: |
 operations:
   archive:
     guidance: |
-      Do NOT run `openspec archive` in this project: it would move the change to
-      openspec/changes/archive/ and merge into openspec/specs/, neither of which is used.
-      Archive with openspec-matt instead:
+      This project's living specs are docs/specs/<capability>.md; openspec/specs/ stays empty, so
+      MODIFIED deltas will show as sync-blocked. That is expected.
+      0. When asked about syncing, choose "Archive without syncing". Let the archive move the
+         change to openspec/changes/archive/ as usual, then continue here, in this same session:
       1. Run `npx openspec-matt archive <change-name>`. It merges the story deltas into
          docs/specs/<capability>.md deterministically. If it reports a conflict, nothing was
-         written: show the user the conflict, fix the delta (fold in the hand edit), re-run
-         `npx openspec-matt base <change-name>`, and try again. Never edit around it.
+         written: show the user the conflict, fix the delta in the archived folder (fold in the
+         hand edit), re-run `npx openspec-matt base <change-name>`, and try again. Never edit
+         around it.
       2. Update the living specs' other sections (Problem Statement, Solution,
          Implementation Decisions, Testing Decisions, Out of Scope, Further Notes) from
          proposal.md and design.md. One place per decision: a decision with an ADR appears
@@ -26,7 +28,8 @@ operations:
          the spec's Implementation Decisions and delete it.
       4. Run `npx openspec-matt lint`. Show the user `git diff` of docs/specs, GLOSSARY.md and
          docs/adr, and wait for approval.
-      5. Run `npx openspec-matt archive <change-name> --commit`. It commits the change folder
-         with the golden files, then deletes the folder in a second commit.
+      5. Run `npx openspec-matt archive <change-name> --commit`. It commits the archived change
+         with the golden files, then deletes it (and anything under openspec/specs/) in a second
+         commit. CI lint fails while an archived change is left unconverted.
       6. Tell the user to use proposal.md's Why as the squash commit message body (plus any
          No-Grill trailer the command printed).
