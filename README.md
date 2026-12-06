@@ -462,10 +462,10 @@ BaselineLayout layout = BaselineLayout.builder("com.acme.orders")
   `beanCreationExceptions`;
 - switchable: one configuration per package (default `FAIL`). A package may
   hold at most one top-level class directly annotated with `@Configuration`.
-  Nested classes, `@SpringBootConfiguration`, `@AutoConfiguration`,
-  `@TestConfiguration`, and `@ConfigurationProperties` classes are not
-  counted, also when they carry `@Configuration` as well, nor are excepted
-  classes. Each configuration in a crowded package
+  Nested classes, `@SpringBootConfiguration`, `@SpringBootApplication`,
+  `@AutoConfiguration`, `@TestConfiguration`, and `@ConfigurationProperties`
+  classes are not counted, also when they carry `@Configuration`, nor are
+  excepted classes. Each configuration in a crowded package
   is reported on its own, so frozen entries survive when one is removed. Fix
   it by splitting the package, merging the configurations, or `@Import`-ing a
   plain class with `@Bean` methods from the package's one configuration. Do

@@ -25,10 +25,11 @@ Add two switchable Baseline rules, both failing by default at every level:
 - Configuration per package (`configurationPerPackageMode`,
   `configurationPerPackageExceptions`). At most one top-level class directly
   annotated with `@Configuration` per package. Nested classes,
-  `@SpringBootConfiguration`, `@AutoConfiguration`, `@TestConfiguration` and
-  `@ConfigurationProperties` classes are not counted, nor are excepted
-  classes. When a package has more than one, each of its configuration
-  classes is reported with its own message, so freezing works per class.
+  `@SpringBootConfiguration`, `@SpringBootApplication`, `@AutoConfiguration`,
+  `@TestConfiguration` and `@ConfigurationProperties` classes are not counted,
+  also when they carry `@Configuration`, nor are excepted classes. When a
+  package has more than one, each of its configuration classes is reported
+  with its own message, so freezing works per class.
 - Bean method limit (`beanMethodLimitMode`, `beanMethodLimitExceptions`,
   `maxBeanMethods`, default 15). For each top-level class, the `@Bean`
   methods declared by the class and all its nested classes are summed. The

@@ -92,7 +92,7 @@ class ConfigurationRulesTest {
 	}
 
 	@Test
-	void advisory_mode_moves_findings_to_advisories() {
+	void configuration_per_package_advisory_mode_moves_findings_to_advisories() {
 		BaselineLayout layout = BaselineLayout.builder(CROWDED)
 				.configurationPerPackageMode(RuleMode.ADVISORY)
 				.build();
@@ -103,7 +103,7 @@ class ConfigurationRulesTest {
 	}
 
 	@Test
-	void off_mode_reports_nothing() {
+	void configuration_per_package_off_mode_reports_nothing() {
 		BaselineLayout layout = BaselineLayout.builder(CROWDED)
 				.configurationPerPackageMode(RuleMode.OFF)
 				.build();
@@ -219,7 +219,7 @@ class ConfigurationRulesTest {
 	}
 
 	@Test
-	void bean_method_limit_modes() {
+	void bean_method_limit_advisory_and_off_modes() {
 		BaselineLayout advisory = BaselineLayout.builder(NESTED_BEANS)
 				.beanMethodLimitMode(RuleMode.ADVISORY)
 				.build();
