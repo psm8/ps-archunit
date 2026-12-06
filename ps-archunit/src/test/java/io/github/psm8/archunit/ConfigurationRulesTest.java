@@ -5,6 +5,8 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static io.github.psm8.archunit.BaselineArchitectureRules.baseline;
 import static io.github.psm8.archunit.BaselineArchitectureRules.baselineAdvisories;
 import static io.github.psm8.archunit.DomainOrientedArchitectureRules.domainOriented;
@@ -120,7 +122,7 @@ class ConfigurationRulesTest {
 		HexagonalLayout hexagonal = HexagonalLayout.of(DomainOrientedLayout.of(baseline));
 
 		assertEquals(RuleMode.ADVISORY, hexagonal.configurationPerPackageMode());
-		assertEquals(java.util.List.of("com.acme.app.Legacy"),
+		assertEquals(List.of("com.acme.app.Legacy"),
 				hexagonal.configurationPerPackageExceptions());
 		assertEquals(RuleMode.ADVISORY,
 				hexagonal.toBuilder().build().configurationPerPackageMode());
@@ -207,6 +209,16 @@ class ConfigurationRulesTest {
 	}
 
 	@Test
+	void an_exception_on_a_nested_class_does_not_lower_the_total() {
+		BaselineLayout layout = BaselineLayout.builder(NESTED_BEANS)
+				.beanMethodLimitExceptions("{base}.app.NestedConfiguration$Part1")
+				.build();
+
+		assertTrue(failure(baseline(layout), NESTED_BEANS)
+				.contains("NestedConfiguration declares 20"));
+	}
+
+	@Test
 	void bean_method_limit_modes() {
 		BaselineLayout advisory = BaselineLayout.builder(NESTED_BEANS)
 				.beanMethodLimitMode(RuleMode.ADVISORY)
@@ -233,7 +245,7 @@ class ConfigurationRulesTest {
 		HexagonalLayout hexagonal = HexagonalLayout.of(DomainOrientedLayout.of(baseline));
 
 		assertEquals(RuleMode.ADVISORY, hexagonal.beanMethodLimitMode());
-		assertEquals(java.util.List.of("com.acme.app.Legacy"), hexagonal.beanMethodLimitExceptions());
+		assertEquals(List.of("com.acme.app.Legacy"), hexagonal.beanMethodLimitExceptions());
 		assertEquals(10, hexagonal.maxBeanMethods());
 		assertEquals(10, hexagonal.toBuilder().build().maxBeanMethods());
 		assertEquals(12, DomainOrientedLayout.builder("com.acme")

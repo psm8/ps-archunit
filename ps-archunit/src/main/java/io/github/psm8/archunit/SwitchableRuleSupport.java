@@ -116,8 +116,9 @@ final class SwitchableRuleSupport {
 	static ArchRule beanMethodLimitRule(BaselineLayout layout) {
 		return classes().that()
 				.resideInAnyPackage(layout.basePackage() + "..")
-				.and(notExcepted(layout.beanMethodLimitExceptions()))
-				.should(declareAtMostBeanMethods(layout.maxBeanMethods()))
+				.should(declareAtMostBeanMethodsWithNestedClasses(
+						layout.maxBeanMethods(),
+						ArchitectureRuleSupport.classPattern(layout.beanMethodLimitExceptions())))
 				.as("classes under " + layout.basePackage()
 						+ " stay within the @Bean method limit with their nested classes")
 				.because("a large configuration hides where its beans are wired")
@@ -332,8 +333,14 @@ final class SwitchableRuleSupport {
 		};
 	}
 
-	private static ArchCondition<JavaClass> declareAtMostBeanMethods(int limit) {
-		return new ArchCondition<>("declare at most " + limit + " @Bean methods") {
+	/**
+	 * Sums the {@code @Bean} methods of each top-level class and its nested
+	 * classes, and reports only top-level classes. Exceptions are matched against
+	 * the top-level class, so naming a nested class does not lower the total.
+	 */
+	private static ArchCondition<JavaClass> declareAtMostBeanMethodsWithNestedClasses(
+			int limit, DescribedPredicate<JavaClass> excepted) {
+		return new ArchCondition<>("declare at most " + limit + " @Bean methods with their nested classes") {
 			private final Map<JavaClass, Integer> beanMethodsPerTopLevelClass = new HashMap<>();
 
 			@Override
@@ -353,7 +360,7 @@ final class SwitchableRuleSupport {
 			@Override
 			public void check(JavaClass item, ConditionEvents events) {
 				int beanMethods = beanMethodsPerTopLevelClass.getOrDefault(item, 0);
-				if (beanMethods > limit) {
+				if (beanMethods > limit && !excepted.test(item)) {
 					events.add(SimpleConditionEvent.violated(item, item.getName() + " declares "
 							+ beanMethods + " @Bean methods with its nested classes, more than the"
 							+ " configured limit; split its @Bean methods across smaller classes"));

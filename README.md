@@ -479,7 +479,9 @@ BaselineLayout layout = BaselineLayout.builder("com.acme.orders")
   all its nested classes are summed, whatever the class's annotation. An
   exception names the top-level class and covers its nested classes. The
   message includes the total, so a frozen entry fails again when the class
-  grows.
+  grows. The CLI also reads `target/test-classes`; exempt large test
+  configurations with `beanMethodLimitExceptions` (see
+  [ADR 0010](docs/adr/0010-configuration-count-and-size-rules.md)).
 
 ### Level 2: `domainOriented`
 
