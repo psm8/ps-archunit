@@ -16,9 +16,12 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -38,6 +41,10 @@ final class SwitchableRuleSupport {
 			"org.springframework.context.annotation.ComponentScan";
 	private static final String COMPONENT_SCANS =
 			"org.springframework.context.annotation.ComponentScans";
+	private static final String AUTO_CONFIGURATION =
+			"org.springframework.boot.autoconfigure.AutoConfiguration";
+	private static final String TEST_CONFIGURATION =
+			"org.springframework.boot.test.context.TestConfiguration";
 
 	private SwitchableRuleSupport() {
 	}
@@ -85,6 +92,35 @@ final class SwitchableRuleSupport {
 				.should(notBeBuilders())
 				.as("classes under " + layout.basePackage() + " are not builders")
 				.because("a constructor or factory method is usually enough to construct an object")
+				.allowEmptyShould(true);
+	}
+
+	static ArchRule configurationPerPackageRule(BaselineLayout layout) {
+		return classes().that()
+				.resideInAnyPackage(layout.basePackage() + "..")
+				.and().areTopLevelClasses()
+				.and().areNotAnnotations()
+				.and().areAnnotatedWith(ArchitectureRuleSupport.CONFIGURATION)
+				.and().areNotAnnotatedWith(ArchitectureRuleSupport.SPRING_BOOT_CONFIGURATION)
+				.and().areNotAnnotatedWith(ArchitectureRuleSupport.SPRING_BOOT_APPLICATION)
+				.and().areNotAnnotatedWith(AUTO_CONFIGURATION)
+				.and().areNotAnnotatedWith(TEST_CONFIGURATION)
+				.and().areNotAnnotatedWith(ArchitectureRuleSupport.CONFIGURATION_PROPERTIES)
+				.and(notExcepted(layout.configurationPerPackageExceptions()))
+				.should(beTheOnlyConfigurationInTheirPackage())
+				.as("packages under " + layout.basePackage() + " have at most one top-level @Configuration")
+				.because("one configuration per package shows where its beans are wired")
+				.allowEmptyShould(true);
+	}
+
+	static ArchRule beanMethodLimitRule(BaselineLayout layout) {
+		return classes().that()
+				.resideInAnyPackage(layout.basePackage() + "..")
+				.and(notExcepted(layout.beanMethodLimitExceptions()))
+				.should(declareAtMostBeanMethods(layout.maxBeanMethods()))
+				.as("classes under " + layout.basePackage()
+						+ " stay within the @Bean method limit with their nested classes")
+				.because("a large configuration hides where its beans are wired")
 				.allowEmptyShould(true);
 	}
 
@@ -267,6 +303,71 @@ final class SwitchableRuleSupport {
 				}
 			}
 		};
+	}
+
+	private static ArchCondition<JavaClass> beTheOnlyConfigurationInTheirPackage() {
+		return new ArchCondition<>("be the only configuration in their package") {
+			private final Map<String, Integer> configurationsPerPackage = new HashMap<>();
+
+			@Override
+			public void init(Collection<JavaClass> configurations) {
+				configurationsPerPackage.clear();
+				for (JavaClass configuration : configurations) {
+					configurationsPerPackage.merge(configuration.getPackageName(), 1, Integer::sum);
+				}
+			}
+
+			@Override
+			public void check(JavaClass item, ConditionEvents events) {
+				String packageName = item.getPackageName();
+				if (configurationsPerPackage.getOrDefault(packageName, 0) > 1) {
+					events.add(SimpleConditionEvent.violated(item, item.getName()
+							+ " shares package " + packageName + " with other @Configuration classes;"
+							+ " keep one top-level @Configuration per package by splitting the package,"
+							+ " merging the configurations, or @Import-ing a plain class. Nesting does"
+							+ " not help: a nested configuration found by scanning ignores its outer"
+							+ " class's conditions"));
+				}
+			}
+		};
+	}
+
+	private static ArchCondition<JavaClass> declareAtMostBeanMethods(int limit) {
+		return new ArchCondition<>("declare at most " + limit + " @Bean methods") {
+			private final Map<JavaClass, Integer> beanMethodsPerTopLevelClass = new HashMap<>();
+
+			@Override
+			public void init(Collection<JavaClass> classes) {
+				beanMethodsPerTopLevelClass.clear();
+				for (JavaClass javaClass : classes) {
+					int beanMethods = Math.toIntExact(javaClass.getMethods().stream()
+							.filter(method -> method.isAnnotatedWith(ArchitectureRuleSupport.BEAN))
+							.count());
+					if (beanMethods > 0) {
+						beanMethodsPerTopLevelClass.merge(
+								topLevelClass(javaClass), beanMethods, Integer::sum);
+					}
+				}
+			}
+
+			@Override
+			public void check(JavaClass item, ConditionEvents events) {
+				int beanMethods = beanMethodsPerTopLevelClass.getOrDefault(item, 0);
+				if (beanMethods > limit) {
+					events.add(SimpleConditionEvent.violated(item, item.getName() + " declares "
+							+ beanMethods + " @Bean methods with its nested classes, more than the"
+							+ " configured limit; split its @Bean methods across smaller classes"));
+				}
+			}
+		};
+	}
+
+	private static JavaClass topLevelClass(JavaClass javaClass) {
+		JavaClass current = javaClass;
+		while (current.getEnclosingClass().isPresent()) {
+			current = current.getEnclosingClass().get();
+		}
+		return current;
 	}
 
 	private static ArchCondition<JavaClass> notBeBuilders() {

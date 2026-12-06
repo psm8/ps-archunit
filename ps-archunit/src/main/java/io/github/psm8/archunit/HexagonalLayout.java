@@ -183,6 +183,26 @@ public final class HexagonalLayout {
 		return domainOriented.builderExceptions();
 	}
 
+	public RuleMode configurationPerPackageMode() {
+		return domainOriented.configurationPerPackageMode();
+	}
+
+	public List<String> configurationPerPackageExceptions() {
+		return domainOriented.configurationPerPackageExceptions();
+	}
+
+	public RuleMode beanMethodLimitMode() {
+		return domainOriented.beanMethodLimitMode();
+	}
+
+	public List<String> beanMethodLimitExceptions() {
+		return domainOriented.beanMethodLimitExceptions();
+	}
+
+	public int maxBeanMethods() {
+		return domainOriented.maxBeanMethods();
+	}
+
 	public List<String> setterExceptions() {
 		return domainOriented.setterExceptions();
 	}
@@ -384,6 +404,31 @@ public final class HexagonalLayout {
 
 		public Builder builderExceptions(String... values) {
 			domainOriented.builderExceptions(values);
+			return this;
+		}
+
+		public Builder configurationPerPackageMode(RuleMode value) {
+			domainOriented.configurationPerPackageMode(value);
+			return this;
+		}
+
+		public Builder configurationPerPackageExceptions(String... values) {
+			domainOriented.configurationPerPackageExceptions(values);
+			return this;
+		}
+
+		public Builder beanMethodLimitMode(RuleMode value) {
+			domainOriented.beanMethodLimitMode(value);
+			return this;
+		}
+
+		public Builder beanMethodLimitExceptions(String... values) {
+			domainOriented.beanMethodLimitExceptions(values);
+			return this;
+		}
+
+		public Builder maxBeanMethods(int value) {
+			domainOriented.maxBeanMethods(value);
 			return this;
 		}
 

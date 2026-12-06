@@ -54,7 +54,11 @@ class BeanCreationAndBuilderRulesTest {
 
 	@Test
 	void baseline_does_not_check_bean_creation_by_default() {
-		assertDoesNotThrow(() -> baseline(SCANNED).check(imported(SCANNED)));
+		BaselineLayout layout = BaselineLayout.builder(SCANNED)
+				.configurationPerPackageMode(RuleMode.OFF)
+				.build();
+
+		assertDoesNotThrow(() -> baseline(layout).check(imported(SCANNED)));
 		assertDoesNotThrow(() -> baselineAdvisories(SCANNED).check(imported(SCANNED)));
 	}
 

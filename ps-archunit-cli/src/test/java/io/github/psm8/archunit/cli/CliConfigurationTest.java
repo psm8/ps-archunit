@@ -114,6 +114,70 @@ class CliConfigurationTest {
 	}
 
 	@Test
+	void configuration_count_and_size_rules_are_configurable() {
+		String defaults = """
+				schemaVersion: 1
+				tier: hexagonal
+				basePackage: com.acme.orders
+				""";
+		String configured = """
+				schemaVersion: 1
+				tier: hexagonal
+				basePackage: com.acme.orders
+				replace:
+				  configurationPerPackageMode: advisory
+				  beanMethodLimitMode: off
+				  maxBeanMethods: 10
+				append:
+				  configurationPerPackageExceptions: ["{base}.legacy.."]
+				  beanMethodLimitExceptions: ["{base}.LegacyConfiguration"]
+				""";
+
+		HexagonalLayout defaultLayout =
+				(HexagonalLayout) new ConfigurationParser().parse(defaults).layout();
+		HexagonalLayout layout =
+				(HexagonalLayout) new ConfigurationParser().parse(configured).layout();
+
+		assertEquals(RuleMode.FAIL, defaultLayout.configurationPerPackageMode());
+		assertEquals(RuleMode.FAIL, defaultLayout.beanMethodLimitMode());
+		assertEquals(15, defaultLayout.maxBeanMethods());
+		assertEquals(RuleMode.ADVISORY, layout.configurationPerPackageMode());
+		assertEquals(RuleMode.OFF, layout.beanMethodLimitMode());
+		assertEquals(10, layout.maxBeanMethods());
+		assertEquals(List.of("com.acme.orders.legacy.."), layout.configurationPerPackageExceptions());
+		assertEquals(List.of("com.acme.orders.LegacyConfiguration"), layout.beanMethodLimitExceptions());
+	}
+
+	@Test
+	void rejects_invalid_configuration_count_and_size_values() {
+		for (String replace : List.of(
+				"configurationPerPackageMode: strict",
+				"beanMethodLimitMode: sometimes",
+				"maxBeanMethods: 0",
+				"maxBeanMethods: \"15\"",
+				"maxBeanMethods: 1.5")) {
+			String yaml = """
+					schemaVersion: 1
+					tier: baseline
+					basePackage: com.acme.orders
+					replace:
+					  %s
+					""".formatted(replace);
+
+			assertThrows(ConfigurationException.class,
+					() -> new ConfigurationParser().parse(yaml), replace);
+		}
+		String appended = """
+				schemaVersion: 1
+				tier: baseline
+				basePackage: com.acme.orders
+				append:
+				  maxBeanMethods: 10
+				""";
+		assertThrows(ConfigurationException.class, () -> new ConfigurationParser().parse(appended));
+	}
+
+	@Test
 	void rejects_unknown_configuration_keys_before_layout_creation() {
 		String yaml = """
 				schemaVersion: 1

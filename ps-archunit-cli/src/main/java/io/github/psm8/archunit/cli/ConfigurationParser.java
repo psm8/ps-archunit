@@ -30,7 +30,9 @@ final class ConfigurationParser {
 			"publicConfigurationProperties",
 			"allowedApplicationInterfaceBeanTypes", "outputSuffix",
 			"setterMode", "setterExceptions", "staticFieldMode", "staticFieldExceptions",
-			"beanCreationMode", "beanCreationExceptions", "builderMode", "builderExceptions");
+			"beanCreationMode", "beanCreationExceptions", "builderMode", "builderExceptions",
+			"configurationPerPackageMode", "configurationPerPackageExceptions",
+			"beanMethodLimitMode", "beanMethodLimitExceptions", "maxBeanMethods");
 	private static final List<String> DOMAIN_KEYS = List.of(
 			"domain", "applicationPackages", "apiPackages", "infrastructurePackages",
 			"sharedLibPackages", "domainModelFrameworkPackages", "frameworkDependencyPackages",
@@ -161,6 +163,22 @@ final class ConfigurationParser {
 		applyRuleMode(replace, "builderMode", builder::builderMode);
 		applyCombinedPatterns(replace, append, "builderExceptions",
 				builder::builderExceptions);
+		applyRuleMode(replace, "configurationPerPackageMode", builder::configurationPerPackageMode);
+		applyCombinedPatterns(replace, append, "configurationPerPackageExceptions",
+				builder::configurationPerPackageExceptions);
+		applyRuleMode(replace, "beanMethodLimitMode", builder::beanMethodLimitMode);
+		applyCombinedPatterns(replace, append, "beanMethodLimitExceptions",
+				builder::beanMethodLimitExceptions);
+		if (replace.containsKey("maxBeanMethods")) {
+			builder.maxBeanMethods(parseMaxBeanMethods(replace.get("maxBeanMethods")));
+		}
+	}
+
+	private static int parseMaxBeanMethods(Object value) {
+		if (!(value instanceof Integer limit) || limit < 1) {
+			throw new ConfigurationException("maxBeanMethods must be a whole number of at least 1");
+		}
+		return limit;
 	}
 
 	private void applyDomain(
@@ -302,7 +320,8 @@ final class ConfigurationParser {
 		for (String key : List.of(
 				"configurationVisibility", "outputSuffix", "transactionAnnotation", "useCaseSuffix",
 				"portSuffix", "adapterSuffix", "setterMode", "staticFieldMode",
-				"defaultMethodMode", "beanCreationMode", "builderMode")) {
+				"defaultMethodMode", "beanCreationMode", "builderMode",
+				"configurationPerPackageMode", "beanMethodLimitMode", "maxBeanMethods")) {
 			if (append.containsKey(key)) {
 				throw new ConfigurationException(key + " supports replace only");
 			}

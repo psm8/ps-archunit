@@ -34,7 +34,7 @@ Artifact coordinates:
 <dependency>
     <groupId>io.github.psm8</groupId>
     <artifactId>ps-archunit</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -45,7 +45,7 @@ architecture tests.
 
 The repository also publishes `ps-archunit-cli`. The CLI owns YAML parsing;
 SnakeYAML is not a dependency of the core `ps-archunit` JAR.
-CLI coordinates: `io.github.psm8:ps-archunit-cli:0.5.0`.
+CLI coordinates: `io.github.psm8:ps-archunit-cli:0.6.0`.
 
 ## Architecture verification CLI
 
@@ -79,7 +79,7 @@ hexagonal:
 Run it against compiled bytecode:
 
 ```shell
-java -jar ps-archunit-cli/target/ps-archunit-cli-0.5.0-all.jar \
+java -jar ps-archunit-cli/target/ps-archunit-cli-0.6.0-all.jar \
   --config architecture.yml \
   --classes target/classes \
   --classpath dependency-a.jar \
@@ -107,7 +107,7 @@ store and fails only on new ones. Commit the store directory to the consumer
 repository. Create or re-record it explicitly with `--refreeze`:
 
 ```shell
-java -jar ps-archunit-cli-0.5.0-all.jar --config architecture.yml \
+java -jar ps-archunit-cli-0.6.0-all.jar --config architecture.yml \
   --freeze-store architecture-store --refreeze
 ```
 
@@ -146,12 +146,17 @@ replace:
   defaultMethodMode: advisory # default: fail; domainOriented and hexagonal only
   builderMode: fail           # default: advisory
   beanCreationMode: advisory  # default: off / advisory / fail by tier
+  configurationPerPackageMode: fail # default: fail
+  beanMethodLimitMode: fail   # default: fail
+  maxBeanMethods: 15          # default: 15; replace only
 append:
   setterExceptions: ["{base}.config.LegacyProperties", "{base}.legacy.."]
   staticFieldExceptions: []
   defaultMethodExceptions: []
   builderExceptions: []
   beanCreationExceptions: ["{base}.OrdersApplication"]
+  configurationPerPackageExceptions: ["{base}.legacy.."]
+  beanMethodLimitExceptions: ["{base}.legacy.LegacyConfiguration"]
 ```
 
 Exit codes:
@@ -166,9 +171,9 @@ coordinates and `all` classifier:
 ```shell
 mkdir -p target/ps-archunit
 mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy \
-  -Dartifact=io.github.psm8:ps-archunit-cli:0.5.0:jar:all \
+  -Dartifact=io.github.psm8:ps-archunit-cli:0.6.0:jar:all \
   -DoutputDirectory=target/ps-archunit
-java -jar target/ps-archunit/ps-archunit-cli-0.5.0-all.jar \
+java -jar target/ps-archunit/ps-archunit-cli-0.6.0-all.jar \
   --config architecture.yml
 ```
 
@@ -179,9 +184,9 @@ GitHub Actions example (add to a consumer workflow):
   run: |
     mkdir -p target/ps-archunit
     mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy \
-      -Dartifact=io.github.psm8:ps-archunit-cli:0.5.0:jar:all \
+      -Dartifact=io.github.psm8:ps-archunit-cli:0.6.0:jar:all \
       -DoutputDirectory=target/ps-archunit
-    java -jar target/ps-archunit/ps-archunit-cli-0.5.0-all.jar \
+    java -jar target/ps-archunit/ps-archunit-cli-0.6.0-all.jar \
       --config architecture.yml
 ```
 
@@ -192,13 +197,13 @@ architecture:
   image: maven:3.9.9-eclipse-temurin-21
   script:
     - mkdir -p target/ps-archunit
-    - mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy -Dartifact=io.github.psm8:ps-archunit-cli:0.5.0:jar:all -DoutputDirectory=target/ps-archunit
-    - java -jar target/ps-archunit/ps-archunit-cli-0.5.0-all.jar --config architecture.yml
+    - mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy -Dartifact=io.github.psm8:ps-archunit-cli:0.6.0:jar:all -DoutputDirectory=target/ps-archunit
+    - java -jar target/ps-archunit/ps-archunit-cli-0.6.0-all.jar --config architecture.yml
 ```
 
 The snippets are consumer-side examples. Release publishing is handled by
 `.github/workflows/publish-release.yml` when a GitHub Release is published
-with a `v0.5.0` tag.
+with a `v0.6.0` tag.
 
 ## Consumer package contract
 
@@ -454,7 +459,27 @@ BaselineLayout layout = BaselineLayout.builder("com.acme.orders")
   your own stereotypes, are not reported (see
   [ADR 0008](docs/adr/0008-bean-creation-rule.md)). The CLI also reads
   `target/test-classes`; exempt test applications with
-  `beanCreationExceptions`.
+  `beanCreationExceptions`;
+- switchable: one configuration per package (default `FAIL`). A package may
+  hold at most one top-level class directly annotated with `@Configuration`.
+  Nested classes, `@SpringBootConfiguration`, `@AutoConfiguration`,
+  `@TestConfiguration`, and `@ConfigurationProperties` classes are not
+  counted, also when they carry `@Configuration` as well, nor are excepted
+  classes. Each configuration in a crowded package
+  is reported on its own, so frozen entries survive when one is removed. Fix
+  it by splitting the package, merging the configurations, or `@Import`-ing a
+  plain class with `@Bean` methods from the package's one configuration. Do
+  not nest configurations to get under the count: a nested configuration
+  found by component scanning ignores its outer class's `@Conditional`
+  annotations. The CLI also reads `target/test-classes`; exempt test
+  configurations with `configurationPerPackageExceptions` (see
+  [ADR 0010](docs/adr/0010-configuration-count-and-size-rules.md));
+- switchable: bean method limit (default `FAIL`, limit 15 set with
+  `maxBeanMethods`). The `@Bean` methods declared by a top-level class and
+  all its nested classes are summed, whatever the class's annotation. An
+  exception names the top-level class and covers its nested classes. The
+  message includes the total, so a frozen entry fails again when the class
+  grows.
 
 ### Level 2: `domainOriented`
 
@@ -524,6 +549,8 @@ HexagonalLayout layout = HexagonalLayout.builder("com.acme.orders")
     .beanCreationMode(RuleMode.ADVISORY)
     .beanCreationExceptions("{base}.OrdersApplication")
     .builderExceptions("{base}..*TestDataBuilder")
+    .configurationPerPackageExceptions("{base}.legacy..")
+    .maxBeanMethods(10)
     .build();
 ```
 
@@ -594,8 +621,8 @@ The POM contains Java 21, source/Javadoc, license, SCM, and Maven Central
 metadata. Release profile `release` signs every artifact with GPG and publishes
 through the Sonatype Central Portal.
 
-The current release is `0.5.0`. Publish it by creating a GitHub Release with
-tag `v0.5.0`. The publishing workflow requires these repository secrets:
+The current release is `0.6.0`. Publish it by creating a GitHub Release with
+tag `v0.6.0`. The publishing workflow requires these repository secrets:
 
 - `MAVEN_CENTRAL_USERNAME`: Central Portal user-token username;
 - `MAVEN_CENTRAL_TOKEN`: Central Portal user-token password;

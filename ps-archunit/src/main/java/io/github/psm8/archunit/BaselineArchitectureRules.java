@@ -58,7 +58,11 @@ public final class BaselineArchitectureRules {
 				SwitchableRuleSupport.select(layout.beanCreationMode(), mode,
 						() -> SwitchableRuleSupport.beanCreationRule(layout)),
 				SwitchableRuleSupport.select(layout.builderMode(), mode,
-						() -> SwitchableRuleSupport.builderRule(layout))));
+						() -> SwitchableRuleSupport.builderRule(layout)),
+				SwitchableRuleSupport.select(layout.configurationPerPackageMode(), mode,
+						() -> SwitchableRuleSupport.configurationPerPackageRule(layout)),
+				SwitchableRuleSupport.select(layout.beanMethodLimitMode(), mode,
+						() -> SwitchableRuleSupport.beanMethodLimitRule(layout))));
 	}
 
 	private static ArchRule cycleRules(BaselineLayout layout) {
