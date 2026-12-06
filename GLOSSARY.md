@@ -229,6 +229,13 @@ mode is off at Level 1, advisory at Level 2, and fail at Level 3.
 _Avoid_: Treating a system's own stereotype annotation as checked; it is a
 known gap of matching direct annotations only.
 
+**Configuration per package rule**:
+A Baseline rule, failing by default, that allows at most one top-level class directly annotated with `@Configuration` per package and reports each class in a crowded package. Nested, Boot, auto-, test and `@ConfigurationProperties` configurations are not counted.
+_Avoid_: Nesting configuration classes to satisfy the count; a nested class found by component scanning does not inherit its outer class's conditions.
+
+**Bean method limit rule**:
+A Baseline rule, failing by default, that sums the `@Bean` methods of a top-level class and all its nested classes, whatever their annotation. It reports the class when the total exceeds the configured limit, 15 by default.
+
 **Interface default method rule**:
 A Level 2+ rule that rejects default methods on interfaces in the domain and
 application/core groups, which at Level 3 include ports. Interfaces in API,
