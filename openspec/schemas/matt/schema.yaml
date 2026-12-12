@@ -60,7 +60,11 @@ artifacts:
       Rules:
       - Body = one `As a <actor>, I want <feature>, so that <benefit>.` sentence
         plus at least one SHALL/MUST line, under 500 characters, then at least
-        one `#### Scenario:` with WHEN and THEN steps.
+        one `#### Scenario:` with WHEN and THEN steps. Start with "As a" or
+        "As an": "As an on-call engineer", not "As the on-call engineer".
+        `openspec-matt lint` checks this in CI.
+      - Describe the target behaviour only, no dates or change history: the
+        body is copied verbatim into the living spec.
       - ADDED: a new story. Its name must not already exist in the living spec.
       - MODIFIED: copy the WHOLE `### Story: <name>` block from
         `docs/specs/<capability>.md`, change only the heading word `Story` to
@@ -124,6 +128,7 @@ apply:
   tracks: tasks.md
   instruction: |
     Work through tasks.md one ticket at a time, in order. For each ticket: read
-    it from the tracker, implement it test-first (the `tdd` skill), run the
-    `code-review` skill, then tick its box here. Clear context between tickets
-    when the session gets long. Pause on blockers or open questions.
+    it from the tracker, implement it test-first at agreed seams, and run the
+    `code-review` skill. Tick its box here when its work is merged; without pull
+    requests, when its review passes. Clear context between tickets when the
+    session gets long. Pause on blockers or open questions.
