@@ -1,4 +1,0 @@
-- [x] #1 Configuration per package rule
-- [x] #2 Bean method limit rule
-- [x] #3 CLI keys for configuration count and size rules
-- [x] #4 Docs and 0.6.0 release for configuration rules
