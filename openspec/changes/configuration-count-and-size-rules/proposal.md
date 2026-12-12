@@ -17,7 +17,7 @@ Packages that collect several `@Configuration` classes, or one oversized configu
 ### New Capabilities
 
 ### Modified Capabilities
-- `0001-cumulative-architecture-rule-tiers`: Baseline gains the configuration per package and bean method limit rules.
+- `spring-configuration`: Baseline gains the configuration per package and bean method limit rules.
 
 ## Impact
 
