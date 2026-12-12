@@ -33,14 +33,6 @@
       "computedHash": "3262bb8a8f956e7f74d86739fdba726eef9fe0db5036d52cfe712d2b29cbe557",
       "installMode": "copy"
     },
-    "tdd": {
-      "source": "mattpocock/skills",
-      "commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
-      "installMode": "copy"
-    },
     "to-tickets": {
       "source": "mattpocock/skills",
       "commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
