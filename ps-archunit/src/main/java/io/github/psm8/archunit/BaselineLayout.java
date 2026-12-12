@@ -28,6 +28,11 @@ public final class BaselineLayout {
 	private final List<String> beanCreationExceptions;
 	private final RuleMode builderMode;
 	private final List<String> builderExceptions;
+	private final RuleMode configurationPerPackageMode;
+	private final List<String> configurationPerPackageExceptions;
+	private final RuleMode beanMethodLimitMode;
+	private final List<String> beanMethodLimitExceptions;
+	private final int maxBeanMethods;
 
 	private BaselineLayout(Builder builder) {
 		basePackage = builder.basePackage;
@@ -51,6 +56,12 @@ public final class BaselineLayout {
 		beanCreationExceptions = LayoutSupport.resolvePatterns(builder.beanCreationExceptions, basePackage);
 		builderMode = builder.builderMode;
 		builderExceptions = LayoutSupport.resolvePatterns(builder.builderExceptions, basePackage);
+		configurationPerPackageMode = builder.configurationPerPackageMode;
+		configurationPerPackageExceptions = LayoutSupport.resolvePatterns(
+				builder.configurationPerPackageExceptions, basePackage);
+		beanMethodLimitMode = builder.beanMethodLimitMode;
+		beanMethodLimitExceptions = LayoutSupport.resolvePatterns(builder.beanMethodLimitExceptions, basePackage);
+		maxBeanMethods = builder.maxBeanMethods;
 	}
 
 	public static Builder builder(String basePackage) {
@@ -84,7 +95,13 @@ public final class BaselineLayout {
 				.staticFieldExceptions(staticFieldExceptions.toArray(String[]::new))
 				.beanCreationExceptions(beanCreationExceptions.toArray(String[]::new))
 				.builderMode(builderMode)
-				.builderExceptions(builderExceptions.toArray(String[]::new));
+				.builderExceptions(builderExceptions.toArray(String[]::new))
+				.configurationPerPackageMode(configurationPerPackageMode)
+				.configurationPerPackageExceptions(
+						configurationPerPackageExceptions.toArray(String[]::new))
+				.beanMethodLimitMode(beanMethodLimitMode)
+				.beanMethodLimitExceptions(beanMethodLimitExceptions.toArray(String[]::new))
+				.maxBeanMethods(maxBeanMethods);
 		if (beanCreationModeConfigured) {
 			copy.beanCreationMode(beanCreationMode);
 		}
@@ -167,6 +184,30 @@ public final class BaselineLayout {
 		return builderExceptions;
 	}
 
+	public RuleMode configurationPerPackageMode() {
+		return configurationPerPackageMode;
+	}
+
+	public List<String> configurationPerPackageExceptions() {
+		return configurationPerPackageExceptions;
+	}
+
+	public RuleMode beanMethodLimitMode() {
+		return beanMethodLimitMode;
+	}
+
+	public List<String> beanMethodLimitExceptions() {
+		return beanMethodLimitExceptions;
+	}
+
+	/**
+	 * Returns the most {@code @Bean} methods a top-level class and its nested
+	 * classes may declare together; 15 unless configured.
+	 */
+	public int maxBeanMethods() {
+		return maxBeanMethods;
+	}
+
 	public record DependencyBan(
 			List<String> sourcePackages,
 			List<String> bannedPackages,
@@ -225,6 +266,11 @@ public final class BaselineLayout {
 		private final List<String> beanCreationExceptions = new ArrayList<>();
 		private RuleMode builderMode = RuleMode.ADVISORY;
 		private final List<String> builderExceptions = new ArrayList<>();
+		private RuleMode configurationPerPackageMode = RuleMode.FAIL;
+		private final List<String> configurationPerPackageExceptions = new ArrayList<>();
+		private RuleMode beanMethodLimitMode = RuleMode.FAIL;
+		private final List<String> beanMethodLimitExceptions = new ArrayList<>();
+		private int maxBeanMethods = 15;
 		private boolean outputsConfigured;
 
 		private Builder(String basePackage) {
@@ -342,6 +388,34 @@ public final class BaselineLayout {
 
 		public Builder builderExceptions(String... values) {
 			LayoutSupport.replacePatterns(builderExceptions, values);
+			return this;
+		}
+
+		public Builder configurationPerPackageMode(RuleMode value) {
+			configurationPerPackageMode = Objects.requireNonNull(value, "configurationPerPackageMode");
+			return this;
+		}
+
+		public Builder configurationPerPackageExceptions(String... values) {
+			LayoutSupport.replacePatterns(configurationPerPackageExceptions, values);
+			return this;
+		}
+
+		public Builder beanMethodLimitMode(RuleMode value) {
+			beanMethodLimitMode = Objects.requireNonNull(value, "beanMethodLimitMode");
+			return this;
+		}
+
+		public Builder beanMethodLimitExceptions(String... values) {
+			LayoutSupport.replacePatterns(beanMethodLimitExceptions, values);
+			return this;
+		}
+
+		public Builder maxBeanMethods(int value) {
+			if (value < 1) {
+				throw new IllegalArgumentException("maxBeanMethods must be at least 1: " + value);
+			}
+			maxBeanMethods = value;
 			return this;
 		}
 

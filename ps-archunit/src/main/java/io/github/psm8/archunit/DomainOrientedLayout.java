@@ -166,6 +166,26 @@ public final class DomainOrientedLayout {
 		return baseline.builderExceptions();
 	}
 
+	public RuleMode configurationPerPackageMode() {
+		return baseline.configurationPerPackageMode();
+	}
+
+	public List<String> configurationPerPackageExceptions() {
+		return baseline.configurationPerPackageExceptions();
+	}
+
+	public RuleMode beanMethodLimitMode() {
+		return baseline.beanMethodLimitMode();
+	}
+
+	public List<String> beanMethodLimitExceptions() {
+		return baseline.beanMethodLimitExceptions();
+	}
+
+	public int maxBeanMethods() {
+		return baseline.maxBeanMethods();
+	}
+
 	public RuleMode defaultMethodMode() {
 		return defaultMethodMode;
 	}
@@ -350,6 +370,31 @@ public final class DomainOrientedLayout {
 
 		public Builder builderExceptions(String... values) {
 			baseline.builderExceptions(values);
+			return this;
+		}
+
+		public Builder configurationPerPackageMode(RuleMode value) {
+			baseline.configurationPerPackageMode(value);
+			return this;
+		}
+
+		public Builder configurationPerPackageExceptions(String... values) {
+			baseline.configurationPerPackageExceptions(values);
+			return this;
+		}
+
+		public Builder beanMethodLimitMode(RuleMode value) {
+			baseline.beanMethodLimitMode(value);
+			return this;
+		}
+
+		public Builder beanMethodLimitExceptions(String... values) {
+			baseline.beanMethodLimitExceptions(values);
+			return this;
+		}
+
+		public Builder maxBeanMethods(int value) {
+			baseline.maxBeanMethods(value);
 			return this;
 		}
 
